@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>বাংলাদেশের মানচিত্র ও বিভাগীয় ড্যাশবোর্ড</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Noto Sans Bengali', 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .leaflet-container {
+      font-family: 'Noto Sans Bengali', 'Inter', system-ui, sans-serif;
+      background: #e2e8f0;
+    }
+    .division-tooltip {
+      background: rgba(15, 23, 42, 0.92);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 12px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+    }
+    .division-tooltip::before {
+      display: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-6 space-y-5">
+    <!-- Top Header -->
+    <header class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="flex items-start sm:items-center gap-3">
+          <div class="w-11 h-11 rounded-xl bg-emerald-700 flex items-center justify-center shrink-0 shadow-sm" aria-hidden="true">
+            <svg class="w-6 h-6 text-rose-500" viewBox="0 0 24 24" fill="currentColor">
+              <circle cx="12" cy="12" r="7" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-xl sm:text-2xl font-bold text-slate-900 leading-tight">
+              বাংলাদেশের মানচিত্র ও বিভাগীয় ড্যাশবোর্ড
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+              ৮টি বিভাগ, ৬৪টি জেলা এবং ২০২২ সালের আদমশুমারি অনুযায়ী ইন্টারেক্টিভ ডেটা ভিজ্যুয়ালাইজেশন
+            </p>
+          </div>
+        </div>
+
+        <!-- National Quick KPIs -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+          <div class="bg-emerald-50 border border-emerald-100 rounded-xl px-3 py-2">
+            <div class="text-[11px] font-medium text-emerald-700">মোট জনসংখ্যা</div>
+            <div class="text-sm sm:text-base font-bold text-emerald-950">১৬.৫২ কোটি</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+            <div class="text-[11px] font-medium text-slate-500">মোট আয়তন</div>
+            <div class="text-sm sm:text-base font-bold text-slate-900">১,৪৭,৫৬৯ কিমি²</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+            <div class="text-[11px] font-medium text-slate-500">বিভাগ / জেলা</div>
+            <div class="text-sm sm:text-base font-bold text-slate-900">৮ / ৬৪</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+            <div class="text-[11px] font-medium text-slate-500">উপজেলা / ইউনিয়ন</div>
+            <div class="text-sm sm:text-base font-bold text-slate-900">৪৯৫ / ৪,৫৪৬</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls Bar -->
+      <div class="mt-4 pt-4 border-t border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <!-- Metric Selector -->
+        <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="মেট্রিক নির্বাচন করুন">
+          <span class="text-xs font-semibold text-slate-500 mr-1">ডেটা লেয়ার:</span>
+          <button type="button" data-metric="population" class="metric-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-emerald-700 text-white shadow-sm">
+            জনসংখ্যা (২০২২)
+          </button>
+          <button type="button" data-metric="area" class="metric-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-100 text-slate-700 hover:bg-slate-200">
+            আয়তন (কিমি²)
+          </button>
+          <button type="button" data-metric="density" class="metric-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-100 text-slate-700 hover:bg-slate-200">
+            জনঘনত্ব (/কিমি²)
+          </button>
+          <button type="button" data-metric="districts" class="metric-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-100 text-slate-700 hover:bg-slate-200">
+            জেলা সংখ্যা
+          </button>
+        </div>
+
+        <!-- Basemap & Reset -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex rounded-lg bg-slate-100 p-0.5" role="group" aria-label="বেসম্যাপ নির্বাচন">
+            <button type="button" data-basemap="gray" class="basemap-btn px-2.5 py-1 rounded-md text-xs font-medium bg-white text-slate-900 shadow-sm">
+              হালকা
+            </button>
+            <button type="button" data-basemap="street" class="basemap-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900">
+              স্ট্রিট
+            </button>
+            <button type="button" data-basemap="satellite" class="basemap-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900">
+              স্যাটেলাইট
+            </button>
+          </div>
+          <button type="button" id="resetViewBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition">
+            পুরো বাংলাদেশ
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Grid: Map + Details -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- Map Column -->
+      <section class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-3 sm:p-4 shadow-sm flex flex-col">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
+            <h2 class="text-sm font-bold text-slate-800" id="mapHeading">বিভাগীয় মানচিত্র — জনসংখ্যা (২০২২)</h2>
+          </div>
+          <span id="boundaryStatus" class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">
+            বাউন্ডারি লোড হচ্ছে...
+          </span>
+        </div>
+
+        <div class="relative rounded-xl overflow-hidden border border-slate-200">
+          <div id="bdMap" class="w-full h-[420px] sm:h-[500px] lg:h-[540px] z-0"></div>
+          <!-- Legend Overlay -->
+          <div id="mapLegend" class="absolute bottom-3 left-3 z-[400] bg-white/95 backdrop-blur-sm border border-slate-200 rounded-xl px-3 py-2 shadow-md text-[11px] max-w-[210px]">
+            <div class="font-bold text-slate-800 mb-1" id="legendTitle">জনসংখ্যা</div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-slate-500" id="legendMin">কম</span>
+              <div class="h-2.5 flex-1 rounded-full" style="background: linear-gradient(to right, #d1fae5, #34d399, #059669, #065f46);"></div>
+              <span class="text-slate-500" id="legendMax">বেশি</span>
+            </div>
+            <div class="text-[10px] text-slate-500 mt-1">যেকোনো বিভাগে ক্লিক করে বিস্তারিত দেখুন</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Sidebar: Search, Division List, Selected Card -->
+      <aside class="lg:col-span-5 space-y-4">
+        <!-- Selected Division Detail Card -->
+        <div id="detailCard" class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Search & Division Selector List -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <h2 class="text-sm font-bold text-slate-800">বিভাগ ও জেলা খুঁজুন</h2>
+            <span class="text-xs text-slate-500" id="matchCount">৮টি বিভাগ</span>
+          </div>
+          <div class="relative mb-3">
+            <input
+              type="text"
+              id="searchInput"
+              placeholder="বিভাগ বা জেলার নাম লিখুন (যেমন: খুলনা, Sylhet, Cox's Bazar)..."
+              class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
+            />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="m21 21-4.3-4.3"></path>
+            </svg>
+          </div>
+          <div id="divisionList" class="space-y-1.5 max-h-[260px] overflow-y-auto pr-1">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Bottom Comparison Chart -->
+    <section class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold text-slate-800" id="chartTitle">বিভাগভিত্তিক তুলনা — জনসংখ্যা (২০২২)</h2>
+          <p class="text-xs text-slate-500">চার্টের যেকোনো বারে ক্লিক করলে ম্যাপে সেই বিভাগটি হাইলাইট হবে</p>
+        </div>
+        <span class="text-[11px] text-slate-500">সূত্র: বাংলাদেশ পরিসংখ্যান ব্যুরো (২০২২ আদমশুমারি)</span>
+      </div>
+      <div class="relative h-64">
+        <canvas id="comparisonChart"></canvas>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const DIVISIONS = [
+      {
+        id: 'BD-C',
+        nameEn: 'Dhaka',
+        nameBn: 'ঢাকা',
+        capitalBn: 'ঢাকা',
+        lat: 23.8103,
+        lng: 90.4125,
+        est: 1829,
+        area: 20593.74,
+        population: 44215107,
+        density: 2147,
+        districtsCount: 13,
+        upazilas: 90,
+        unions: 885,
+        districts: ['ঢাকা (Dhaka)', 'ফরিদপুর (Faridpur)', 'গাজীপুর (Gazipur)', 'গোপালগঞ্জ (Gopalganj)', 'কিশোরগঞ্জ (Kishoreganj)', 'মাদারীপুর (Madaripur)', 'মানিকগঞ্জ (Manikganj)', 'মুন্সীগঞ্জ (Munshiganj)', 'নারায়ণগঞ্জ (Narayanganj)', 'নরসিংদী (Narsingdi)', 'রাজবাড়ী (Rajbari)', 'শরীয়তপুর (Shariatpur)', 'টাঙ্গাইল (Tangail)'],
+        aliases: ['dhaka', 'ঢাকা']
+      },
+      {
+        id: 'BD-B',
+        nameEn: 'Chattogram',
+        nameBn: 'চট্টগ্রাম',
+        capitalBn: 'চট্টগ্রাম',
+        lat: 22.3475,
+        lng: 91.8123,
+        est: 1829,
+        area: 33908.55,
+        population: 33202326,
+        density: 979,
+        districtsCount: 11,
+        upazilas: 104,
+        unions: 949,
+        districts: ['বান্দরবান (Bandarban)', 'ব্রাহ্মণবাড়িয়া (Brahmanbaria)', 'চাঁদপুর (Chandpur)', 'চট্টগ্রাম (Chattogram)', 'কুমিল্লা (Cumilla)', 'কক্সবাজার (Cox\'s Bazar)', 'ফেনী (Feni)', 'খাগড়াছড়ি (Khagrachhari)', 'লক্ষ্মীপুর (Lakshmipur)', 'নোয়াখালী (Noakhali)', 'রাঙামাটি (Rangamati)'],
+        aliases: ['chittagong', 'chattogram', 'চট্টগ্রাম']
+      },
+      {
+        id: 'BD-E',
+        nameEn: 'Rajshahi',
+        nameBn: 'রাজশাহী',
+        capitalBn: 'রাজশাহী',
+        lat: 24.3636,
+        lng: 88.6241,
+        est: 1829,
+        area: 18153.08,
+        population: 20353119,
+        density: 1121,
+        districtsCount: 8,
+        upazilas: 67,
+        unions: 565,
+        districts: ['বগুড়া (Bogura)', 'জয়পুরহাট (Joypurhat)', 'নওগাঁ (Naogaon)', 'নাটোর (Natore)', 'চাঁপাইনবাবগঞ্জ (Chapai Nawabganj)', 'পাবনা (Pabna)', 'রাজশাহী (Rajshahi)', 'সিরাজগঞ্জ (Sirajganj)'],
+        aliases: ['rajshahi', 'রাজশাহী']
+      },
+      {
+        id: 'BD-F',
+        nameEn: 'Rangpur',
+        nameBn: 'রংপুর',
+        capitalBn: 'রংপুর',
+        lat: 25.7439,
+        lng: 89.2752,
+        est: 2010,
+        area: 16184.99,
+        population: 17610956,
+        density: 1088,
+        districtsCount: 8,
+        upazilas: 58,
+        unions: 535,
+        districts: ['দিনাজপুর (Dinajpur)', 'গাইবান্ধা (Gaibandha)', 'কুড়িগ্রাম (Kurigram)', 'লালমনিরহাট (Lalmonirhat)', 'নীলফামারী (Nilphamari)', 'পঞ্চগড় (Panchagarh)', 'রংপুর (Rangpur)', 'ঠাকুরগাঁও (Thakurgaon)'],
+        aliases: ['rangpur', 'রংপুর']
+      },
+      {
+        id: 'BD-D',
+        nameEn: 'Khulna',
+        nameBn: 'খুলনা',
+        capitalBn: 'খুলনা',
+        lat: 22.8456,
+        lng: 89.5403,
+        est: 1960,
+        area: 22284.22,
+        population: 17416645,
+        density: 782,
+        districtsCount: 10,
+        upazilas: 59,
+        unions: 571,
+        districts: ['বাগেরহাট (Bagerhat)', 'চুয়াডাঙ্গা (Chuadanga)', 'যশোর (Jashore)', 'ঝিনাইদহ (Jhenaidah)', 'খুলনা (Khulna)', 'কুষ্টিয়া (Kushtia)', 'মাগুরা (Magura)', 'মেহেরপুর (Meherpur)', 'নড়াইল (Narail)', 'সাতক্ষীরা (Satkhira)'],
+        aliases: ['khulna', 'খুলনা']
+      },
+      {
+        id: 'BD-H',
+        nameEn: 'Mymensingh',
+        nameBn: 'ময়মনসিংহ',
+        capitalBn: 'ময়মনসিংহ',
+        lat: 24.7434,
+        lng: 90.3984,
+        est: 2015,
+        area: 10584.06,
+        population: 12225498,
+        density: 1155,
+        districtsCount: 4,
+        upazilas: 35,
+        unions: 351,
+        districts: ['জামালপুর (Jamalpur)', 'ময়মনসিংহ (Mymensingh)', 'নেত্রকোণা (Netrokona)', 'শেরপুর (Sherpur)'],
+        aliases: ['mymensingh', 'ময়মনসিংহ']
+      },
+      {
+        id: 'BD-G',
+        nameEn: 'Sylhet',
+        nameBn: 'সিলেট',
+        capitalBn: 'সিলেট',
+        lat: 24.9045,
+        lng: 91.8611,
+        est: 1996,
+        area: 12635.22,
+        population: 11034863,
+        density: 873,
+        districtsCount: 4,
+        upazilas: 40,
+        unions: 338,
+        districts: ['হবিগঞ্জ (Habiganj)', 'মৌলভীবাজার (Moulvibazar)', 'সুনামগঞ্জ (Sunamganj)', 'সিলেট (Sylhet)'],
+        aliases: ['sylhet', 'সিলেট']
+      },
+      {
+        id: 'BD-A',
+        nameEn: 'Barishal',
+        nameBn: 'বরিশাল',
+        capitalBn: 'বরিশাল',
+        lat: 22.7029,
+        lng: 90.3466,
+        est: 1993,
+        area: 13225.20,
+        population: 9100102,
+        density: 688,
+        districtsCount: 6,
+        upazilas: 42,
+        unions: 352,
+        districts: ['বরগুনা (Barguna)', 'বরিশাল (Barishal)', 'ভোলা (Bhola)', 'ঝালকাঠি (Jhalokathi)', 'পটুয়াখালী (Patuakhali)', 'পিরোজপুর (Pirojpur)'],
+        aliases: ['barisal', 'barishal', 'বরিশাল']
+      }
+    ];
+
+    const METRIC_META = {
+      population: {
+        labelBn: 'জনসংখ্যা (২০২২)',
+        unitBn: 'জন',
+        getValue: (d) => d.population,
+        format: (v) => toBnDigits(Math.round(v).toLocaleString('en-US'))
+      },
+      area: {
+        labelBn: 'আয়তন (কিমি²)',
+        unitBn: 'বর্গ কিমি',
+        getValue: (d) => d.area,
+        format: (v) => toBnDigits(v.toLocaleString('en-US', { maximumFractionDigits: 2 })) + ' কিমি²'
+      },
+      density: {
+        labelBn: 'জনঘনত্ব (/কিমি²)',
+        unitBn: 'জন/কিমি²',
+        getValue: (d) => d.density,
+        format: (v) => toBnDigits(Math.round(v).toLocaleString('en-US')) + ' /কিমি²'
+      },
+      districts: {
+        labelBn: 'জেলা সংখ্যা',
+        unitBn: 'টি জেলা',
+        getValue: (d) => d.districtsCount,
+        format: (v) => toBnDigits(v) + 'টি জেলা'
+      }
+    };
+
+    const TILE_URLS = {
+      gray: 'https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+      street: 'https://services.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+      satellite: 'https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+    };
+
+    function toBnDigits(val) {
+      const map = { '0':'০','1':'১','2':'২','3':'৩','4':'৪','5':'৫','6':'৬','7':'৭','8':'৮','9':'৯' };
+      return String(val).replace(/[0-9]/g, (ch) => map[ch]);
+    }
+
+    const state = {
+      metric: 'population',
+      basemap: 'gray',
+      selectedId: 'BD-D',
+      search: '',
+      geojsonLoaded: false
+    };
+
+    let map;
+    let currentTileLayer;
+    let geoJsonLayer = null;
+    const markersById = {};
+    const labelsById = {};
+    let comparisonChart = null;
+
+    function getColorScale(value, min, max) {
+      const ratio = max === min ? 0.5 : (value - min) / (max - min);
+      if (ratio >= 0.8) return '#065f46';
+      if (ratio >= 0.55) return '#059669';
+      if (ratio >= 0.3) return '#34d399';
+      return '#6ee7b7';
+    }
+
+    function getMetricRange() {
+      const getter = METRIC_META[state.metric].getValue;
+      const vals = DIVISIONS.map(getter);
+      return { min: Math.min(...vals), max: Math.max(...vals) };
+    }
+
+    function matchDivisionFromFeature(feature) {
+      const props = feature.properties || {};
+      const candidates = [
+        props.ADM1_EN,
+        props.NAME_1,
+        props.name,
+        props.division,
+        props.Division,
+        props.ADM1_PCODE
+      ].filter(Boolean).map((s) => String(s).toLowerCase().trim());
+
+      for (const div of DIVISIONS) {
+        for (const alias of div.aliases) {
+          if (candidates.some((c) => c === alias || c.includes(alias))) {
+            return div;
+          }
+        }
+      }
+      return null;
+    }
+
+    function initMap() {
+      map = L.map('bdMap', {
+        center: [23.75, 90.35],
+        zoom: 7,
+        minZoom: 6,
+        maxZoom: 12,
+        zoomControl: true
+      });
+
+      setBasemap(state.basemap);
+      renderCircleMarkers();
+      loadBoundaries();
+    }
+
+    function setBasemap(key) {
+      state.basemap = key;
+      if (currentTileLayer) {
+        map.removeLayer(currentTileLayer);
+      }
+      currentTileLayer = L.tileLayer(TILE_URLS[key], {
+        attribution: 'Tiles &copy; Esri',
+        maxZoom: 18
+      }).addTo(map);
+
+      document.querySelectorAll('.basemap-btn').forEach((btn) => {
+        const active = btn.dataset.basemap === key;
+        btn.className = active
+          ? 'basemap-btn px-2.5 py-1 rounded-md text-xs font-medium bg-white text-slate-900 shadow-sm'
+          : 'basemap-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900';
+      });
+    }
+
+    function renderCircleMarkers() {
+      const { min, max } = getMetricRange();
+      const meta = METRIC_META[state.metric];
+
+      DIVISIONS.forEach((div) => {
+        const val = meta.getValue(div);
+        const ratio = max === min ? 0.5 : (val - min) / (max - min);
+        const radius = state.geojsonLoaded ? 7 : 12 + ratio * 18;
+        const fillColor = getColorScale(val, min, max);
+        const isSelected = div.id === state.selectedId;
+
+        if (markersById[div.id]) {
+          map.removeLayer(markersById[div.id]);
+        }
+
+        const marker = L.circleMarker([div.lat, div.lng], {
+          radius: radius,
+          color: isSelected ? '#e11d48' : '#0f172a',
+          weight: isSelected ? 3 : 1.5,
+          fillColor: isSelected ? '#f43f5e' : fillColor,
+          fillOpacity: state.geojsonLoaded ? 0.95 : 0.82
+        }).addTo(map);
+
+        marker.bindTooltip(
+          `<div class="font-bold">${div.nameBn} (${div.nameEn})</div><div>${meta.labelBn}: ${meta.format(val)}</div>`,
+          { direction: 'top', className: 'division-tooltip', sticky: true }
+        );
+
+        marker.on('click', () => selectDivision(div.id, true));
+        markersById[div.id] = marker;
+
+        if (labelsById[div.id]) {
+          map.removeLayer(labelsById[div.id]);
+        }
+        const labelIcon = L.divIcon({
+          className: '',
+          html: `<div style="transform:translate(-50%, 6px); white-space:nowrap; font-size:11px; font-weight:700; color:#0f172a; background:rgba(255,255,255,0.88); padding:1px 6px; border-radius:6px; border:1px solid rgba(15,23,42,0.12); box-shadow:0 1px 3px rgba(0,0,0,0.08); text-align:center;">${div.nameBn}</div>`,
+          iconSize: [0, 0]
+        });
+        const labelMarker = L.marker([div.lat, div.lng], { icon: labelIcon, interactive: false }).addTo(map);
+        labelsById[div.id] = labelMarker;
+      });
+    }
+
+    async function loadBoundaries() {
+      const statusEl = document.getElementById('boundaryStatus');
+      const url = 'https://raw.githubusercontent.com/yasserius/bangladesh_geojson_shapefile/master/small_bangladesh_geojson_adm1_8_divisions_bibhags.json';
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const geojson = await res.json();
+        state.geojsonLoaded = true;
+        renderGeoJsonLayer(geojson);
+        renderCircleMarkers();
+        statusEl.textContent = '৮টি বিভাগীয় বাউন্ডারি সক্রিয়';
+        statusEl.className = 'text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
+      } catch (err) {
+        state.geojsonLoaded = false;
+        statusEl.textContent = 'পিন ও বাবল ম্যাপ সক্রিয়';
+        statusEl.className = 'text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200';
+      }
+    }
+
+    function renderGeoJsonLayer(geojson) {
+      if (geoJsonLayer) {
+        map.removeLayer(geoJsonLayer);
+      }
+      const { min, max } = getMetricRange();
+      const meta = METRIC_META[state.metric];
+
+      geoJsonLayer = L.geoJSON(geojson, {
+        style: (feature) => {
+          const div = matchDivisionFromFeature(feature);
+          if (!div) {
+            return { color: '#64748b', weight: 1, fillColor: '#cbd5e1', fillOpacity: 0.4 };
+          }
+          const val = meta.getValue(div);
+          const isSelected = div.id === state.selectedId;
+          return {
+            color: isSelected ? '#e11d48' : '#064e3b',
+            weight: isSelected ? 3 : 1.3,
+            fillColor: getColorScale(val, min, max),
+            fillOpacity: isSelected ? 0.78 : 0.62
+          };
+        },
+        onEachFeature: (feature, layer) => {
+          const div = matchDivisionFromFeature(feature);
+          if (!div) return;
+          const val = meta.getValue(div);
+          layer.bindTooltip(
+            `<div class="font-bold">${div.nameBn} বিভাগ</div><div>${meta.labelBn}: ${meta.format(val)}</div>`,
+            { sticky: true, className: 'division-tooltip' }
+          );
+          layer.on('mouseover', () => {
+            layer.setStyle({ weight: 2.5, fillOpacity: 0.82 });
+          });
+          layer.on('mouseout', () => {
+            if (geoJsonLayer) geoJsonLayer.resetStyle(layer);
+          });
+          layer.on('click', () => selectDivision(div.id, true));
+        }
+      }).addTo(map);
+    }
+
+    function selectDivision(id, shouldFly) {
+      state.selectedId = id;
+      const div = DIVISIONS.find((d) => d.id === id);
+      if (shouldFly && div && map) {
+        map.flyTo([div.lat, div.lng], 8, { duration: 0.7 });
+      }
+      updateAllUI();
+    }
+
+    function updateMapStyles() {
+      if (geoJsonLayer) {
+        const { min, max } = getMetricRange();
+        const meta = METRIC_META[state.metric];
+        geoJsonLayer.eachLayer((layer) => {
+          const div = matchDivisionFromFeature(layer.feature);
+          if (!div) return;
+          const val = meta.getValue(div);
+          const isSelected = div.id === state.selectedId;
+          layer.setStyle({
+            color: isSelected ? '#e11d48' : '#064e3b',
+            weight: isSelected ? 3 : 1.3,
+            fillColor: getColorScale(val, min, max),
+            fillOpacity: isSelected ? 0.78 : 0.62
+          });
+          layer.setTooltipContent(
+            `<div class="font-bold">${div.nameBn} বিভাগ</div><div>${meta.labelBn}: ${meta.format(val)}</div>`
+          );
+        });
+      }
+      renderCircleMarkers();
+    }
+
+    function renderDetailCard() {
+      const container = document.getElementById('detailCard');
+      const div = DIVISIONS.find((d) => d.id === state.selectedId) || DIVISIONS[0];
+      const meta = METRIC_META[state.metric];
+
+      container.innerHTML = `
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <div class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 mb-1.5">
+              <span>${div.id}</span>
+              <span>•</span>
+              <span>প্রতিষ্ঠা: ${toBnDigits(div.est)}</span>
+            </div>
+            <h2 class="text-xl font-bold text-slate-900">${div.nameBn} বিভাগ <span class="text-sm font-medium text-slate-500">(${div.nameEn})</span></h2>
+            <p class="text-xs text-slate-500 mt-0.5">সদরদপ্তর: <strong class="text-slate-700">${div.capitalBn}</strong></p>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="text-[11px] text-slate-500">${meta.labelBn}</div>
+            <div class="text-base sm:text-lg font-bold text-emerald-700">${meta.format(meta.getValue(div))}</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4">
+          <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+            <div class="text-[11px] text-slate-500">জনসংখ্যা</div>
+            <div class="text-xs sm:text-sm font-bold text-slate-900 mt-0.5">${toBnDigits(div.population.toLocaleString('en-US'))}</div>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+            <div class="text-[11px] text-slate-500">আয়তন</div>
+            <div class="text-xs sm:text-sm font-bold text-slate-900 mt-0.5">${toBnDigits(div.area.toLocaleString('en-US'))} কিমি²</div>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+            <div class="text-[11px] text-slate-500">জনঘনত্ব</div>
+            <div class="text-xs sm:text-sm font-bold text-slate-900 mt-0.5">${toBnDigits(div.density.toLocaleString('en-US'))} /কিমি²</div>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+            <div class="text-[11px] text-slate-500">উপজেলা / ইউনিয়ন</div>
+            <div class="text-xs sm:text-sm font-bold text-slate-900 mt-0.5">${toBnDigits(div.upazilas)} / ${toBnDigits(div.unions)}</div>
+          </div>
+        </div>
+
+        <div class="mt-4">
+          <div class="text-xs font-semibold text-slate-700 mb-2">জেলাসমূহ (${toBnDigits(div.districtsCount)}টি):</div>
+          <div class="flex flex-wrap gap-1.5">
+            ${div.districts.map((dist) => `<span class="text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200">${dist}</span>`).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDivisionList() {
+      const listEl = document.getElementById('divisionList');
+      const countEl = document.getElementById('matchCount');
+      const meta = METRIC_META[state.metric];
+      const q = state.search.trim().toLowerCase();
+
+      const filtered = DIVISIONS.filter((d) => {
+        if (!q) return true;
+        return (
+          d.nameBn.toLowerCase().includes(q) ||
+          d.nameEn.toLowerCase().includes(q) ||
+          d.districts.some((dist) => dist.toLowerCase().includes(q))
+        );
+      }).sort((a, b) => meta.getValue(b) - meta.getValue(a));
+
+      countEl.textContent = `${toBnDigits(filtered.length)}টি বিভাগ`;
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="text-xs text-slate-500 py-6 text-center">কোনো বিভাগ বা জেলা পাওয়া যায়নি।</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map((d) => {
+        const isSelected = d.id === state.selectedId;
+        return `
+          <button
+            type="button"
+            data-div-id="${d.id}"
+            class="div-item w-full flex items-center justify-between px-3 py-2 rounded-xl text-left transition border ${
+              isSelected
+                ? 'bg-emerald-50 border-emerald-300 text-emerald-950'
+                : 'bg-white border-slate-100 hover:bg-slate-50 text-slate-800'
+            }"
+          >
+            <div>
+              <div class="text-xs sm:text-sm font-bold">${d.nameBn} <span class="text-[11px] font-normal text-slate-500">(${d.nameEn})</span></div>
+              <div class="text-[11px] text-slate-500">${toBnDigits(d.districtsCount)}টি জেলা • সদর: ${d.capitalBn}</div>
+            </div>
+            <div class="text-xs font-bold ${isSelected ? 'text-emerald-700' : 'text-slate-700'}">
+              ${meta.format(meta.getValue(d))}
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderChart() {
+      const ctx = document.getElementById('comparisonChart').getContext('2d');
+      const meta = METRIC_META[state.metric];
+      const sorted = [...DIVISIONS].sort((a, b) => meta.getValue(b) - meta.getValue(a));
+
+      const labels = sorted.map((d) => d.nameBn);
+      const data = sorted.map((d) => meta.getValue(d));
+      const bgColors = sorted.map((d) => (d.id === state.selectedId ? '#e11d48' : '#059669'));
+
+      if (comparisonChart) {
+        comparisonChart.data.labels = labels;
+        comparisonChart.data.datasets[0].data = data;
+        comparisonChart.data.datasets[0].backgroundColor = bgColors;
+        comparisonChart.data.datasets[0].label = meta.labelBn;
+        comparisonChart.update();
+        return;
+      }
+
+      comparisonChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            label: meta.labelBn,
+            data,
+            backgroundColor: bgColors,
+            borderRadius: 8,
+            maxBarThickness: 48
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          onClick: (_evt, elements) => {
+            if (elements && elements.length > 0) {
+              const idx = elements[0].index;
+              const currentSorted = [...DIVISIONS].sort((a, b) => METRIC_META[state.metric].getValue(b) - METRIC_META[state.metric].getValue(a));
+              if (currentSorted[idx]) {
+                selectDivision(currentSorted[idx].id, true);
+              }
+            }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (context) => `${METRIC_META[state.metric].labelBn}: ${METRIC_META[state.metric].format(context.raw)}`
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              grid: { color: '#f1f5f9' },
+              ticks: {
+                callback: (value) => toBnDigits(Number(value).toLocaleString('en-US'))
+              }
+            },
+            x: {
+              grid: { display: false }
+            }
+          }
+        }
+      });
+    }
+
+    function updateHeadersAndLegend() {
+      const meta = METRIC_META[state.metric];
+      const { min, max } = getMetricRange();
+
+      document.getElementById('mapHeading').textContent = `বিভাগীয় মানচিত্র — ${meta.labelBn}`;
+      document.getElementById('chartTitle').textContent = `বিভাগভিত্তিক তুলনা — ${meta.labelBn}`;
+      document.getElementById('legendTitle').textContent = meta.labelBn;
+      document.getElementById('legendMin').textContent = meta.format(min);
+      document.getElementById('legendMax').textContent = meta.format(max);
+
+      document.querySelectorAll('.metric-btn').forEach((btn) => {
+        const active = btn.dataset.metric === state.metric;
+        btn.className = active
+          ? 'metric-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-emerald-700 text-white shadow-sm'
+          : 'metric-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-100 text-slate-700 hover:bg-slate-200';
+      });
+    }
+
+    function updateAllUI() {
+      updateHeadersAndLegend();
+      renderDetailCard();
+      renderDivisionList();
+      renderChart();
+      updateMapStyles();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initMap();
+      updateAllUI();
+
+      document.querySelectorAll('.metric-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.metric = btn.dataset.metric;
+          updateAllUI();
+        });
+      });
+
+      document.querySelectorAll('.basemap-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          setBasemap(btn.dataset.basemap);
+        });
+      });
+
+      document.getElementById('resetViewBtn').addEventListener('click', () => {
+        if (map) {
+          map.flyTo([23.75, 90.35], 7, { duration: 0.6 });
+        }
+      });
+
+      document.getElementById('searchInput').addEventListener('input', (e) => {
+        state.search = e.target.value;
+        renderDivisionList();
+      });
+
+      document.getElementById('divisionList').addEventListener('click', (e) => {
+        const btn = e.target.closest('.div-item');
+        if (btn && btn.dataset.divId) {
+          selectDivision(btn.dataset.divId, true);
+        }
+      });
+    });
+  </script>
+</body>
+</html>
